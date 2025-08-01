@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-time Disaster Map - Emergency Response System</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Flowbite Components -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.2.0/flowbite.min.css" rel="stylesheet" />
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Socket.IO -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/styles.css">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚨</text></svg>">
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-red-600 border-gray-200 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <h1 class="text-white text-xl font-bold flex items-center">
+                            <span class="text-2xl mr-2">🚨</span>
+                            Disaster Map
+                        </h1>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <div id="connection-status" class="text-white text-sm">
+                        <span class="inline-block w-2 h-2 bg-green-400 rounded-full mr-2"></span>
+                        Connected
+                    </div>
+                    
+                    <div id="user-info" class="hidden">
+                        <span class="text-white text-sm" id="user-name"></span>
+                        <button id="logout-btn" class="ml-2 text-white hover:text-gray-200 text-sm">Logout</button>
+                    </div>
+                    
+                    <button id="login-btn" class="bg-white text-red-600 px-4 py-2 rounded-md text-sm font-medium hover:bg-gray-100">
+                        Login
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="flex h-screen bg-gray-50">
+        <!-- Sidebar -->
+        <div id="sidebar" class="w-80 bg-white shadow-lg overflow-y-auto">
+            <!-- Alert Controls -->
+            <div class="p-4 border-b">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-semibold text-gray-800">Alerts</h2>
+                    <button id="create-alert-btn" class="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700 hidden">
+                        + New Alert
+                    </button>
+                </div>
+                
+                <!-- Filters -->
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                        <select id="type-filter" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm">
+                            <option value="">All Types</option>
+                            <option value="earthquake">🌋 Earthquake</option>
+                            <option value="flood">🌊 Flood</option>
+                            <option value="fire">🔥 Fire</option>
+                            <option value="hurricane">🌀 Hurricane</option>
+                            <option value="tornado">🌪️ Tornado</option>
+                            <option value="tsunami">🌊 Tsunami</option>
+                            <option value="volcano">🌋 Volcano</option>
+                            <option value="landslide">🏔️ Landslide</option>
+                            <option value="other">⚠️ Other</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Severity</label>
+                        <select id="severity-filter" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm">
+                            <option value="">All Severities</option>
+                            <option value="low">🟢 Low</option>
+                            <option value="medium">🟡 Medium</option>
+                            <option value="high">🟠 High</option>
+                            <option value="critical">🔴 Critical</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                        <select id="status-filter" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm">
+                            <option value="active">Active</option>
+                            <option value="resolved">Resolved</option>
+                            <option value="false_alarm">False Alarm</option>
+                            <option value="all">All</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Alerts List -->
+            <div id="alerts-list" class="flex-1 overflow-y-auto">
+                <div class="p-4 text-center text-gray-500">
+                    Loading alerts...
+                </div>
+            </div>
+        </div>
+
+        <!-- Map Container -->
+        <div class="flex-1 relative">
+            <div id="map" class="w-full h-full"></div>
+            
+            <!-- Map Controls -->
+            <div class="absolute top-4 right-4 z-10">
+                <div class="bg-white rounded-lg shadow-lg p-3 space-y-2">
+                    <button id="locate-btn" class="w-full bg-blue-600 text-white px-3 py-2 rounded text-sm hover:bg-blue-700">
+                        📍 My Location
+                    </button>
+                    <button id="fullscreen-btn" class="w-full bg-gray-600 text-white px-3 py-2 rounded text-sm hover:bg-gray-700">
+                        ⛶ Fullscreen
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Statistics Panel -->
+            <div id="stats-panel" class="absolute bottom-4 left-4 z-10 bg-white rounded-lg shadow-lg p-4 max-w-sm">
+                <h3 class="text-lg font-semibold text-gray-800 mb-3">Statistics</h3>
+                <div id="stats-content" class="space-y-2">
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-600">Total Alerts:</span>
+                        <span id="total-alerts" class="text-sm font-medium">0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-600">Active:</span>
+                        <span id="active-alerts" class="text-sm font-medium text-green-600">0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-600">Critical:</span>
+                        <span id="critical-alerts" class="text-sm font-medium text-red-600">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">Login to Disaster Map</h3>
+                <form id="login-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Email</label>
+                        <input type="email" id="login-email" required class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="login-password" required class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2">
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
+                            Login
+                        </button>
+                        <button type="button" id="show-register" class="text-red-600 hover:text-red-700 text-sm">
+                            Create Account
+                        </button>
+                    </div>
+                </form>
+                
+                <form id="register-form" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Name</label>
+                        <input type="text" id="register-name" required class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Email</label>
+                        <input type="email" id="register-email" required class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="register-password" required class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Organization</label>
+                        <input type="text" id="register-organization" class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Role</label>
+                        <select id="register-role" class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2">
+                            <option value="viewer">Viewer</option>
+                            <option value="responder">Responder</option>
+                        </select>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
+                            Register
+                        </button>
+                        <button type="button" id="show-login" class="text-red-600 hover:text-red-700 text-sm">
+                            Back to Login
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="mt-4">
+                    <button id="close-modal" class="w-full bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Detail Modal -->
+    <div id="alert-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-10 mx-auto p-5 border w-11/12 max-w-2xl shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <div class="flex justify-between items-start mb-4">
+                    <h3 class="text-xl font-semibold text-gray-900" id="alert-title"></h3>
+                    <button id="close-alert-modal" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                </div>
+                <div id="alert-content" class="space-y-4">
+                    <!-- Alert details will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Alert Modal -->
+    <div id="create-alert-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-10 mx-auto p-5 border w-11/12 max-w-2xl shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <div class="flex justify-between items-start mb-4">
+                    <h3 class="text-xl font-semibold text-gray-900">Create New Alert</h3>
+                    <button id="close-create-modal" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                </div>
+                <form id="create-alert-form" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Alert Type</label>
+                            <select id="alert-type" required class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2">
+                                <option value="">Select Type</option>
+                                <option value="earthquake">🌋 Earthquake</option>
+                                <option value="flood">🌊 Flood</option>
+                                <option value="fire">🔥 Fire</option>
+                                <option value="hurricane">🌀 Hurricane</option>
+                                <option value="tornado">🌪️ Tornado</option>
+                                <option value="tsunami">🌊 Tsunami</option>
+                                <option value="volcano">🌋 Volcano</option>
+                                <option value="landslide">🏔️ Landslide</option>
+                                <option value="other">⚠️ Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Severity</label>
+                            <select id="alert-severity" required class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2">
+                                <option value="">Select Severity</option>
+                                <option value="low">🟢 Low</option>
+                                <option value="medium">🟡 Medium</option>
+                                <option value="high">🟠 High</option>
+                                <option value="critical">🔴 Critical</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Title</label>
+                        <input type="text" id="alert-title-input" required class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Description</label>
+                        <textarea id="alert-description" required rows="3" class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"></textarea>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Latitude</label>
+                            <input type="number" id="alert-lat" step="any" required class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Longitude</label>
+                            <input type="number" id="alert-lng" step="any" required class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2">
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Address</label>
+                        <input type="text" id="alert-address" class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2">
+                    </div>
+                    
+                    <div class="flex justify-end space-x-3">
+                        <button type="button" id="cancel-create" class="bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400">
+                            Cancel
+                        </button>
+                        <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
+                            Create Alert
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div id="loading-spinner" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white p-4 rounded-lg shadow-lg">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-red-600 mx-auto"></div>
+            <p class="mt-2 text-gray-600">Loading...</p>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.2.0/flowbite.min.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/alerts.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html> 
