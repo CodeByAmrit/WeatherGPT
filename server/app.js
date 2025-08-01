@@ -10,6 +10,7 @@ require('dotenv').config();
 const authRoutes = require('./routes/auth');
 const alertRoutes = require('./routes/alerts');
 const userRoutes = require('./routes/users');
+const dataSyncRoutes = require('./routes/dataSync');
 
 const app = express();
 const server = http.createServer(app);
@@ -50,6 +51,7 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/disaster_
 app.use('/api/auth', authRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/sync', dataSyncRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

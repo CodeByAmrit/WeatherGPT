@@ -40,11 +40,11 @@ const userSchema = new mongoose.Schema({
   location: {
     type: {
       type: String,
-      default: 'Point',
       enum: ['Point']
     },
     coordinates: {
       type: [Number],
+      required: false,
       validate: {
         validator: function(v) {
           return !v || (v.length === 2 && 
@@ -126,6 +126,25 @@ userSchema.pre('save', async function(next) {
   } catch (error) {
     next(error);
   }
+});
+
+// Pre-save middleware to handle location field
+userSchema.pre('save', function(next) {
+  // If location exists but coordinates are missing or invalid, remove the location field
+  if (this.location) {
+    if (!this.location.coordinates || 
+        !Array.isArray(this.location.coordinates) || 
+        this.location.coordinates.length !== 2 ||
+        typeof this.location.coordinates[0] !== 'number' ||
+        typeof this.location.coordinates[1] !== 'number') {
+      this.location = undefined;
+    } else {
+      // Ensure type is set for valid coordinates
+      this.location.type = 'Point';
+    }
+  }
+  
+  next();
 });
 
 // Instance method to compare password

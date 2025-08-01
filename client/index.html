@@ -14,6 +14,10 @@
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
+    <!-- Leaflet MarkerCluster CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
+    
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
@@ -41,9 +45,8 @@
                 </div>
                 
                 <div class="flex items-center space-x-4">
-                    <div id="connection-status" class="text-white text-sm">
-                        <span class="inline-block w-2 h-2 bg-green-400 rounded-full mr-2"></span>
-                        Connected
+                    <div id="connection-status" class="text-white text-sm flex">
+                        <span class="flex w-2 h-2 bg-green-400 rounded-full mr-2">Connected</span>
                     </div>
                     
                     <div id="user-info" class="hidden">
@@ -125,17 +128,7 @@
         <div class="flex-1 relative">
             <div id="map" class="w-full h-full"></div>
             
-            <!-- Map Controls -->
-            <div class="absolute top-4 right-4 z-10">
-                <div class="bg-white rounded-lg shadow-lg p-3 space-y-2">
-                    <button id="locate-btn" class="w-full bg-blue-600 text-white px-3 py-2 rounded text-sm hover:bg-blue-700">
-                        📍 My Location
-                    </button>
-                    <button id="fullscreen-btn" class="w-full bg-gray-600 text-white px-3 py-2 rounded text-sm hover:bg-gray-700">
-                        ⛶ Fullscreen
-                    </button>
-                </div>
-            </div>
+            
             
             <!-- Statistics Panel -->
             <div id="stats-panel" class="absolute bottom-4 left-4 z-10 bg-white rounded-lg shadow-lg p-4 max-w-sm">
@@ -329,10 +322,11 @@
 
     <!-- Scripts -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.2.0/flowbite.min.js"></script>
+    <script src="js/app.js"></script>
     <script src="js/map.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/alerts.js"></script>
-    <script src="js/app.js"></script>
 </body>
 </html> 

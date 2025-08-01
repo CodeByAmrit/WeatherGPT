@@ -43,16 +43,16 @@ class DisasterApp {
     }
 
     setupUtilityFunctions() {
-        // Global utility functions
-        window.showToast = this.showToast;
-        window.showLoading = this.showLoading;
-        window.hideLoading = this.hideLoading;
-        window.formatDate = this.formatDate;
-        window.formatTimeAgo = this.formatTimeAgo;
-        window.validateEmail = this.validateEmail;
-        window.validateCoordinates = this.validateCoordinates;
-        window.debounce = this.debounce;
-        window.throttle = this.throttle;
+        // Global utility functions - bind to preserve 'this' context
+        window.showToast = this.showToast.bind(this);
+        window.showLoading = this.showLoading.bind(this);
+        window.hideLoading = this.hideLoading.bind(this);
+        window.formatDate = this.formatDate.bind(this);
+        window.formatTimeAgo = this.formatTimeAgo.bind(this);
+        window.validateEmail = this.validateEmail.bind(this);
+        window.validateCoordinates = this.validateCoordinates.bind(this);
+        window.debounce = this.debounce.bind(this);
+        window.throttle = this.throttle.bind(this);
     }
 
     setupGlobalEventListeners() {
